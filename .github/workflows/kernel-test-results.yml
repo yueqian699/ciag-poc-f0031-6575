@@ -1,0 +1,64 @@
+# PoC mirror of the vulnerable "Render PR Comment" step of CosmosOS
+# kernel-test-results.yml: workflow_call inputs are spliced straight into
+# the actions/github-script JS source (template injection, zizmor
+# template-injection finding).
+name: Post Kernel Test Results (PoC mirror)
+
+on:
+  workflow_call:
+    inputs:
+      suite_name:
+        description: 'Display name'
+        required: true
+        type: string
+      suite_id:
+        description: 'Slug identifier'
+        required: true
+        type: string
+      event_name:
+        description: 'Calling workflow event name'
+        required: true
+        type: string
+      kernel_path:
+        description: 'Path to kernel test project'
+        required: true
+        type: string
+      head_ref:
+        description: 'Branch or ref name for source links'
+        required: true
+        type: string
+      frameworks:
+        description: 'JSON list of target frameworks'
+        required: false
+        type: string
+        default: '["net10.0"]'
+
+permissions:
+  contents: read
+
+jobs:
+  post-results:
+    name: ${{ inputs.suite_name }} Results
+    runs-on: ubuntu-24.04
+    steps:
+      - name: Render PR Comment
+        uses: actions/github-script@v7
+        if: inputs.event_name == 'pull_request'
+        env:
+          RESULTS_TABLE: '| Cell | .NET 10 x64 |'
+          FRAMEWORKS: ${{ inputs.frameworks }}
+        with:
+          script: |
+            const fs = require('fs');
+            const suiteName = '${{ inputs.suite_name }}';
+            const suiteId = '${{ inputs.suite_id }}';
+            const kernelSrcUrl = 'https://github.com/${{ github.repository }}/blob/${{ inputs.head_ref }}/${{ inputs.kernel_path }}/Kernel.cs';
+            const resultsTable = process.env.RESULTS_TABLE;
+            const body = [
+              `## ${suiteName} Tests`,
+              '',
+              resultsTable,
+              '',
+              `[Kernel.cs](${kernelSrcUrl})`
+            ].join('\n');
+            core.info('Rendered comment body (' + body.length + ' chars) for suite ' + suiteId);
