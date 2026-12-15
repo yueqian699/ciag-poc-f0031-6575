@@ -1,0 +1,22 @@
+# PoC mirror of the CosmosOS kernel-tests.yml caller path:
+# a pull_request-triggered caller that forwards github.head_ref (PR author
+# controlled) into the reusable kernel-test-results.yml workflow.
+name: Kernel Tests Caller (PoC mirror)
+
+on:
+  pull_request:
+    branches: [ "**" ]
+
+permissions:
+  contents: read
+
+jobs:
+  poc-results:
+    if: always()
+    uses: ./.github/workflows/kernel-test-results.yml
+    with:
+      suite_name: PoC
+      suite_id: poc
+      kernel_path: tests/Kernels/PoC
+      event_name: ${{ github.event_name }}
+      head_ref: ${{ github.head_ref || github.ref_name }}
